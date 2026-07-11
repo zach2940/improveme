@@ -8,9 +8,9 @@ when the target UI changes layout.
 
 - **`holo_agent.py`** — the reusable API surface: a `HoloAgent` class that wraps
   the `hai-agents` SDK behind `run(workflow: str)`. It only takes a plain instruction
-  string — turning a `Workflow`'s steps + params into that string is the orchestrator's
-  job (`improveme run` / the TUI's `cmd_run`), not this layer's. Both call sites are
-  currently stubbed pending that wiring.
+  string, so `improveme/clients/holo/holo_client.py` (called by `improveme run` and
+  the TUI's `cmd_run`) loops over a `Workflow`'s steps and calls `agent.run()` once
+  per step, in order, stopping at the first step that doesn't complete.
 - `export_profile.py`, `local_agent.py` — one-time auth setup scripts (browser profile
   upload / local desktop bridge).
 - `test/` — a standalone smoke-test harness (`run_task.py`, `tasks.py`, `results/`)
@@ -131,10 +131,9 @@ reliability log for the demo/risk writeup.
 needs nothing and is the safe default for exercising the pipeline end-to-end.
 
 Note: `test/tasks.py` duplicates the same 3 workflows as `workflows/skills.json` at
-the repo root, which is what `improveme run` reads from once its orchestrator-side
-instruction-building is wired up. This harness exists for faster iteration on Holo
-prompts/auth without touching the CLI's click/textual stack — keep the two in sync
-if a workflow's steps change.
+the repo root, which is what `improveme run` reads from. This harness exists for
+faster iteration on Holo prompts/auth without touching the CLI's click/textual
+stack — keep the two in sync if a workflow's steps change.
 
 ### Self-heal test
 

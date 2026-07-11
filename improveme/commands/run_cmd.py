@@ -24,7 +24,7 @@ def run_cmd(workflow_id: str, yes: bool):
 
     try:
         result = holo_client.run(workflow)
-    except NotImplementedError as e:
+    except (NotImplementedError, ValueError, RuntimeError) as e:
         raise click.ClickException(str(e))
 
     click.echo(result)

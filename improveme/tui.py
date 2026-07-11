@@ -180,7 +180,7 @@ class ImproveMeApp(App):
         self.print_workflow(wf)
         try:
             result = holo_client.run(wf)
-        except NotImplementedError as e:
+        except (NotImplementedError, ValueError, RuntimeError) as e:
             log.write(f"[red]{e}[/red]")
             return
         log.write(f"[green]{result}[/green]")
