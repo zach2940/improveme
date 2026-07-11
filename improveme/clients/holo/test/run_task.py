@@ -2,25 +2,20 @@
 """
 CLI runner for smoke-testing HoloAgent against the three target workflows.
 
-Usage:
-    python run_task.py <task_name> [--param key=value ...]
-    python run_task.py <task_name> --local --session-id <id>  # drive your own logged-in browser
+Usage (from repo root):
+    python -m improveme.clients.holo.test.run_task <task_name> [--param key=value ...]
+    python -m improveme.clients.holo.test.run_task <task_name> --local --session-id <id>
 """
 
 import argparse
 import json
-import sys
 import time
 from pathlib import Path
 
-TEST_DIR = Path(__file__).parent
-HOLO_DIR = TEST_DIR.parent
-sys.path.insert(0, str(HOLO_DIR))
+from improveme.clients.holo.holo_agent import HoloAgent
+from improveme.clients.holo.test.tasks import TASKS
 
-from holo_agent import HoloAgent  # noqa: E402
-from tasks import TASKS  # noqa: E402
-
-LOG_PATH = TEST_DIR / "results" / "log.jsonl"
+LOG_PATH = Path(__file__).parent / "results" / "log.jsonl"
 
 
 def resolve_instruction(task_name: str, overrides: dict[str, str]) -> str:

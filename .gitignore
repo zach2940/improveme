@@ -1,6 +1,4 @@
-holo/.env
-holo/venv/
-holo/test/profile.zip
+.env
 __pycache__/
 .venv/
 *.pyc

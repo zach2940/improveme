@@ -6,18 +6,25 @@ when the target UI changes layout.
 
 ## Layout
 
-- `holo_agent.py` — the reusable API surface: a `HoloAgent` class that wraps the
-  `hai-agents` SDK behind `run(workflow: str)`. This is what Ashu's parser / Ishita's
-  CLI would eventually import.
-- `test/` — smoke tests and one-off setup scripts built against `HoloAgent`, not a
-  formal test suite (no assertions yet, just a way to watch real runs and log
-  reliability).
+- **`holo_agent.py`** — the reusable API surface: a `HoloAgent` class that wraps
+  the `hai-agents` SDK behind `run(workflow: str)`. It only takes a plain instruction
+  string — turning a `Workflow`'s steps + params into that string is the orchestrator's
+  job (`improveme run` / the TUI's `cmd_run`), not this layer's. Both call sites are
+  currently stubbed pending that wiring.
+- `export_profile.py`, `local_agent.py` — one-time auth setup scripts (browser profile
+  upload / local desktop bridge).
+- `test/` — a standalone smoke-test harness (`run_task.py`, `tasks.py`, `results/`)
+  for iterating on Holo API behavior directly against the three target workflows,
+  without going through the full `improveme` CLI. Not a formal test suite (no
+  assertions yet), just a way to watch real runs and log reliability.
 
 ## Setup
 
+This folder is part of the `improveme` package — no separate venv. From the repo root:
+
 1. Create a free account at [Portal-H](https://portal.hcompany.ai/) and generate an API key.
-2. Copy `.env.example` to `.env` and set `HAI_API_KEY`.
-3. `python3 -m venv venv && ./venv/bin/pip install -r requirements.txt`
+2. Copy `.env.example` to `.env` (repo root) and set `HAI_API_KEY`.
+3. `pip install -e .`
 
 Uses the [`hai-agents`](https://pypi.org/project/hai-agents/) SDK — `surfer-h-cli` is
 deprecated as of H Company's current docs (it also pulls in `vllm`, which needs a
@@ -29,9 +36,9 @@ Models/Agent API instead, no local model serving required.
 ## Part 1: Using the library (`holo_agent.py`)
 
 ```python
-from holo_agent import HoloAgent
+from improveme.clients.holo.holo_agent import HoloAgent
 
-agent = HoloAgent()  # reads HAI_API_KEY / HOLO_BROWSER_PROFILE_ID from .env
+agent = HoloAgent()  # reads HAI_API_KEY / HOLO_BROWSER_PROFILE_ID from the repo-root .env
 result = agent.run("On Google Flights, find the cheapest SFO -> LAS flight")
 print(result.answer)
 print(result.replay_url)  # watch what it actually did
@@ -53,14 +60,12 @@ for public-web tasks like flight search, not for Gmail/LinkedIn. Two ways to giv
    ```
 2. In that fresh window, log into Gmail, LinkedIn, etc. yourself. Nothing in this repo
    touches your credentials — this step is manual on purpose.
-3. **Close Chrome completely**, then zip and upload (this is a `test/` script, but it's
-   how you provision the library's auth, not a smoke test):
+3. **Close Chrome completely**, then zip and upload:
    ```
-   ./venv/bin/python test/export_profile.py
+   python -m improveme.clients.holo.export_profile
    ```
    This zips `~/agent-profile`, uploads it via `client.browser_profiles`, and saves
-   `HOLO_BROWSER_PROFILE_ID` into `.env`. Treat `profile.zip` as sensitive — it's
-   gitignored and deleted automatically after upload.
+   `HOLO_BROWSER_PROFILE_ID` into the repo-root `.env`.
 4. From then on, `HoloAgent()` picks up `HOLO_BROWSER_PROFILE_ID` automatically and
    runs cloud sessions already logged in.
 
@@ -75,7 +80,7 @@ once you're done with it.
 Needs the `hai` CLI's desktop bridge, which isn't in the base install:
 
 ```
-./venv/bin/pip install "hai-agents[desktop,cli]"
+pip install "hai-agents[desktop,cli]"
 ```
 
 Then:
@@ -88,11 +93,11 @@ result = agent.run_local(
 ```
 
 ```
-# one-time setup: ./venv/bin/python test/local_agent.py
+# one-time setup: python -m improveme.clients.holo.local_agent
 # in another terminal:
-./venv/bin/hai local desktop     # prints a session_id, needs Accessibility +
-                                  # Screen Recording permissions (System Settings ->
-                                  # Privacy & Security) — grant these yourself
+hai local desktop     # prints a session_id, needs Accessibility +
+                       # Screen Recording permissions (System Settings ->
+                       # Privacy & Security) — grant these yourself
 ```
 
 Not yet tested end-to-end — the OS permission grant is an interactive step only you
@@ -100,13 +105,13 @@ can do. Prefer Option A above unless a task needs something outside the browser.
 
 ---
 
-## Part 2: Running the smoke tests (`test/`)
+## Part 2: Running the smoke tests (`test/run_task.py`)
 
 ```
-./venv/bin/python test/run_task.py gmail_travel_sync
-./venv/bin/python test/run_task.py work_summary
-./venv/bin/python test/run_task.py flight_search   # no auth needed, safe default for testing the pipeline
-./venv/bin/python test/run_task.py linkedin_dm --param lead_profile_url=https://linkedin.com/in/... --param message="hey, following up"
+python -m improveme.clients.holo.test.run_task gmail_travel_sync
+python -m improveme.clients.holo.test.run_task work_summary
+python -m improveme.clients.holo.test.run_task flight_search   # no auth needed, safe default for testing the pipeline
+python -m improveme.clients.holo.test.run_task linkedin_dm --param lead_profile_url=https://linkedin.com/in/... --param message="hey, following up"
 ```
 
 `test/run_task.py` is a thin CLI over `HoloAgent`: it resolves a task from
@@ -124,6 +129,12 @@ reliability log for the demo/risk writeup.
 `gmail_travel_sync`, `work_summary`, and `linkedin_dm` need an authenticated session
 (Part 1, Option A or B) or they'll just report they're logged out. `flight_search`
 needs nothing and is the safe default for exercising the pipeline end-to-end.
+
+Note: `test/tasks.py` duplicates the same 3 workflows as `workflows/skills.json` at
+the repo root, which is what `improveme run` reads from once its orchestrator-side
+instruction-building is wired up. This harness exists for faster iteration on Holo
+prompts/auth without touching the CLI's click/textual stack — keep the two in sync
+if a workflow's steps change.
 
 ### Self-heal test
 

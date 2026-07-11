@@ -44,7 +44,14 @@ Needs to be nailed down early since it's the interface between components 2 and 
 - Ordered step list, each step as a **natural-language instruction** (not a coordinate), plus any extracted parameters (e.g. sheet name, recipient, date range).
 - Replay triggers: schedule (cron-like) vs. on-demand with parameter overrides.
 
-Open question to resolve with Ashu/Ishita: exact JSON schema and where validation lives (parser emits vs. CLI validates before dispatch to Holo).
+**Resolved: where instruction-building lives.** The orchestrator (component 1,
+`improveme`) owns turning a routine's ordered steps + params into the single
+instruction string handed to Holo — that's its job per the architecture split
+above ("decides *what* to do"). Component 3's `HoloAgent` (`improveme/clients/holo/holo_agent.py`)
+takes only a plain instruction string in `run(workflow: str)`; it has no
+Workflow-aware logic and doesn't know about routine JSON's shape. Keeps the
+Holo layer a thin, swappable executor and the routine→instruction translation
+in one place the CLI owns and can iterate on independently.
 
 ## 4. Build phases (~28 hrs incl. buffer)
 

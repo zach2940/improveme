@@ -14,12 +14,19 @@ touches your credentials):
 Log into Gmail, LinkedIn, etc. in that window, then close Chrome completely
 before running this script.
 
-Usage:
-    python export_profile.py [--profile-dir ~/agent-profile] [--name my-gmail-linkedin]
+Usage (from repo root):
+    python -m improveme.clients.holo.export_profile [--profile-dir ~/agent-profile] [--name my-gmail-linkedin]
+
+Heads up: this uploads live, already-authenticated session cookies to H
+Company's cloud storage — treat it like handing over an active login, not
+just a password. Consider a throwaway/secondary account for anything beyond
+a quick demo, and delete the profile (`client.browser_profiles.delete_browser_profile`)
+once you're done with it.
 """
 
 import argparse
 import os
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -27,13 +34,11 @@ import requests
 from dotenv import load_dotenv
 from hai_agents import Client
 
-HERE = Path(__file__).parent
-ENV_PATH = HERE.parent / ".env"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+ENV_PATH = REPO_ROOT / ".env"
 
 
 def zip_profile(profile_dir: Path, zip_path: Path) -> None:
-    if zip_path.exists():
-        zip_path.unlink()
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         for root, _dirs, files in os.walk(profile_dir):
             for file in files:
@@ -78,7 +83,7 @@ def main() -> None:
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile-dir", default=str(Path.home() / "agent-profile"))
-    parser.add_argument("--name", default="zach-gmail-linkedin")
+    parser.add_argument("--name", default="operator-gmail-linkedin")
     args = parser.parse_args()
 
     if not os.environ.get("HAI_API_KEY"):
@@ -91,20 +96,18 @@ def main() -> None:
             "and log in, per this file's docstring."
         )
 
-    zip_path = HERE / "profile.zip"
-    print(f"Zipping {profile_dir} -> {zip_path}")
-    zip_profile(profile_dir, zip_path)
-    print(f"Zip size: {zip_path.stat().st_size / 1e6:.1f} MB")
+    with tempfile.TemporaryDirectory() as tmp:
+        zip_path = Path(tmp) / "profile.zip"
+        print(f"Zipping {profile_dir} -> {zip_path}")
+        zip_profile(profile_dir, zip_path)
+        print(f"Zip size: {zip_path.stat().st_size / 1e6:.1f} MB")
 
-    print("Uploading...")
-    profile_id = upload(zip_path, args.name)
-    print(f"Uploaded. profile_id = {profile_id}")
+        print("Uploading...")
+        profile_id = upload(zip_path, args.name)
+        print(f"Uploaded. profile_id = {profile_id}")
 
     save_profile_id(profile_id)
     print(f"Saved HOLO_BROWSER_PROFILE_ID to {ENV_PATH}")
-
-    zip_path.unlink()
-    print("Cleaned up local zip.")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 import click
 
-from improveme.clients import holo_client
+from improveme.clients.holo import holo_client
 from improveme.workflows import get_workflow
 
 
