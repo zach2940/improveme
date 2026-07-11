@@ -8,6 +8,7 @@ from improveme.commands.list_cmd import list_cmd
 from improveme.commands.run_cmd import run_cmd
 from improveme.commands.schedule_cmd import schedule_cmd
 from improveme.commands.show_cmd import show_cmd
+from improveme.commands.unschedule_cmd import unschedule_cmd
 
 
 @click.group(invoke_without_command=True)
@@ -30,6 +31,7 @@ main.add_command(list_cmd)
 main.add_command(show_cmd)
 main.add_command(run_cmd)
 main.add_command(schedule_cmd)
+main.add_command(unschedule_cmd)
 main.add_command(infer_cmd)
 main.add_command(add_cmd)
 main.add_command(edit_cmd)
