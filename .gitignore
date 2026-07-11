@@ -1,4 +1,7 @@
-.venv/
+holo/.env
+holo/venv/
+holo/test/profile.zip
 __pycache__/
+.venv/
 *.pyc
 *.egg-info/
