@@ -1,0 +1,10 @@
+{
+  "name": "Copy travel bookings into master sheet",
+  "description": "Copy travel bookings/visa info from Gmail into the master travel sheet.",
+  "steps": [
+    "Open Gmail and find unread emails from airlines, hotels, or visa services",
+    "Extract booking reference, dates, and confirmation details from each email",
+    "Open the master travel sheet",
+    "Append a new row per booking with the extracted details"
+  ]
+}
