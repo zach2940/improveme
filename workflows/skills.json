@@ -1,0 +1,35 @@
+[
+  {
+    "id": "linkedin-dm",
+    "name": "DM leads on LinkedIn",
+    "description": "Send follow-up DMs to a list of leads on LinkedIn.",
+    "steps": [
+      "Open LinkedIn and navigate to the messaging tab",
+      "For each lead in the target list, open their profile or existing thread",
+      "Send a personalized follow-up message referencing their profile context",
+      "Mark the lead as contacted"
+    ]
+  },
+  {
+    "id": "travel-sheet",
+    "name": "Copy travel bookings into master sheet",
+    "description": "Copy travel bookings/visa info from Gmail into the master travel sheet.",
+    "steps": [
+      "Open Gmail and find unread emails from airlines, hotels, or visa services",
+      "Extract booking reference, dates, and confirmation details from each email",
+      "Open the master travel sheet",
+      "Append a new row per booking with the extracted details"
+    ]
+  },
+  {
+    "id": "work-summarizer",
+    "name": "Work summarizer",
+    "description": "Summarize overnight activity across dashboards/inboxes into a short digest.",
+    "steps": [
+      "Open each tracked dashboard and read the current status text",
+      "Open the inbox and skim unread threads relevant to work",
+      "Write a short digest summarizing status changes and important threads",
+      "Send the digest to Slack or email"
+    ]
+  }
+]

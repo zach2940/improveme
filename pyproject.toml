@@ -5,6 +5,7 @@ description = "CLI that wraps Claude (workflow inference) and Holo (browser-use 
 requires-python = ">=3.10"
 dependencies = [
     "click>=8.1",
+    "textual>=8.2",
 ]
 
 [project.scripts]
