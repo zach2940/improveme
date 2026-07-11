@@ -3,7 +3,7 @@
 A REPL-style interface: a scrollable transcript on top, a command input
 at the bottom. Skills come from workflows/skills.json (improveme.workflows),
 re-read on every command so it always reflects the current file. Running a
-skill calls holo_client.replay(), which is still a stub pending Holo's real
+skill calls holo_client.run(), which is still a stub pending Holo's real
 API contract - see clients/holo_client.py.
 """
 
@@ -179,7 +179,7 @@ class ImproveMeApp(App):
             return
         self.print_workflow(wf)
         try:
-            result = holo_client.replay(wf)
+            result = holo_client.run(wf)
         except NotImplementedError as e:
             log.write(f"[red]{e}[/red]")
             return

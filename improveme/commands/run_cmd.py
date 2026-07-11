@@ -23,7 +23,7 @@ def run_cmd(workflow_id: str, yes: bool):
         return
 
     try:
-        result = holo_client.replay(workflow)
+        result = holo_client.run(workflow)
     except NotImplementedError as e:
         raise click.ClickException(str(e))
 

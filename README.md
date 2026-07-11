@@ -5,12 +5,14 @@ Records screen activity, identifies common daily workflows, and automates them w
 ## improveme CLI
 
 ```
+cd recorder && npm start               # record a session -> workflows/candidates.json
 pip install -e .
-improveme list                        # show inferred workflows
+improveme infer                        # review candidates, approve the ones worth keeping
+improveme list                         # show approved workflows
 improveme run <workflow-id>            # run one now (yes/no confirm)
-improveme schedule <workflow-id> --at "08:00"   # schedule a run
-improveme infer <recording-path>       # segment + infer a new workflow (Claude)
+improveme schedule <workflow-id> --at "08:00"   # cron-schedule a daily run
+improveme unschedule <workflow-id>     # remove its cron schedule
 ```
 
-Workflow JSON lives in `workflows/*.json`. Claude segmentation (`improveme/clients/claude_client.py`)
-and Holo replay (`improveme/clients/holo_client.py`) are stubbed until those pieces land.
+Workflow JSON lives in `workflows/skills.json`. Holo execution (`improveme/clients/holo_client.py`)
+is stubbed until that piece lands.
