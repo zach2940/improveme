@@ -1,8 +1,11 @@
 """Stub for Zach's Holo API integration.
 
-Contract (to be finalized with Zach): given a workflow's ordered steps
+UNCONFIRMED CONTRACT (best guess, no Holo3.1 docs available yet — check
+with Zach before relying on this shape): given a workflow's ordered steps
 (natural-language instructions, not coordinates) and optional runtime
-params, drive Holo3.1 to replay them and return a result summary.
+params, drive Holo3.1 to replay them and return a result summary. This is
+also the shape workflows/skills.json is written in, so if the real Holo
+contract differs, both this stub and skills.json need to change together.
 """
 
 from improveme.workflows import Workflow
