@@ -3,11 +3,11 @@ HoloAgent — thin wrapper around the hai-agents SDK.
 
 This is the reusable API surface for the workflow-recorder Holo layer
 (component 3 in the engineering spec): it accepts a natural-language workflow
-instruction — the shape Ashu's routine-JSON parser will eventually emit per
-step — and runs it against Holo, either in the cloud sandbox or against the
-operator's own logged-in machine.
+instruction — the shape Ashu's routine-JSON parser emits per step — and runs
+it against Holo, either in the cloud sandbox or against the operator's own
+logged-in machine.
 
-    from holo_agent import HoloAgent
+    from improveme.clients.holo.holo_agent import HoloAgent
 
     agent = HoloAgent()
     result = agent.run("On Google Flights, find the cheapest SFO -> LAS flight")
@@ -24,7 +24,8 @@ from typing import Optional
 from dotenv import load_dotenv
 from hai_agents import Client
 
-load_dotenv(Path(__file__).parent / ".env")
+REPO_ROOT = Path(__file__).resolve().parents[3]
+load_dotenv(REPO_ROOT / ".env")
 
 DEFAULT_AGENT = "h/web-surfer-flash"
 LOCAL_AGENT_NAME = "local-desktop"
@@ -56,8 +57,8 @@ class HoloAgent:
     def run(self, workflow: str) -> HoloResult:
         """Run a natural-language workflow instruction in the cloud sandbox.
 
-        Uses HOLO_BROWSER_PROFILE_ID (see export_profile.py) for auth if set,
-        otherwise the session starts logged out.
+        Uses HOLO_BROWSER_PROFILE_ID (see holo/test/export_profile.py) for auth
+        if set, otherwise the session starts logged out.
         """
         run_kwargs = {}
         if self.browser_profile_id:

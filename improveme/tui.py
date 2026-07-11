@@ -4,7 +4,7 @@ A REPL-style interface: a scrollable transcript on top, a command input
 at the bottom. Skills come from workflows/skills.json (improveme.workflows),
 re-read on every command so it always reflects the current file. Running a
 skill calls holo_client.run(), which is still a stub pending Holo's real
-API contract - see clients/holo_client.py.
+API contract - see clients/holo/holo_client.py.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from textual.app import App, ComposeResult
 from textual.containers import Container
 from textual.widgets import Footer, Input, RichLog
 
-from improveme.clients import holo_client
+from improveme.clients.holo import holo_client
 from improveme.workflows import (
     Workflow,
     add_workflow,
