@@ -1,4 +1,5 @@
 holo/.env
 holo/venv/
+holo/test/profile.zip
 __pycache__/
 *.pyc

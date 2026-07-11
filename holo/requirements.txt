@@ -1,2 +1,3 @@
 python-dotenv
 hai-agents
+requests

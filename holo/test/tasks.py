@@ -34,4 +34,20 @@ TASKS = {
             "message": "hey, following up on our conversation",
         },
     },
+    # No-auth smoke test task — safe to run on the plain cloud sandbox, no
+    # browser profile needed. Useful for verifying the pipeline end-to-end
+    # without touching real accounts.
+    "flight_search": {
+        "instruction": (
+            "On Google Flights, find round-trip flight prices from {origin} to "
+            "{destination} departing {depart_date} and returning {return_date}. "
+            "Report the cheapest 3 options with airline, price, and duration."
+        ),
+        "defaults": {
+            "origin": "San Francisco (SFO)",
+            "destination": "Las Vegas (LAS)",
+            "depart_date": "next Friday",
+            "return_date": "the following Sunday",
+        },
+    },
 }

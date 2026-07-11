@@ -18,44 +18,17 @@ Then, to actually run a task against it:
     Terminal 2: python run_task.py <task> --local --session-id <session_id>
 """
 
-import os
+import sys
 from pathlib import Path
 
-from dotenv import load_dotenv
-from hai_agents import Client
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
-HERE = Path(__file__).parent
-AGENT_NAME = "local-desktop"
-
-
-def get_or_create_local_agent(client: Client):
-    for agent in client.agents.list_agents():
-        if agent.name == AGENT_NAME:
-            print(f"Reusing existing agent: {agent.name}")
-            return agent
-
-    agent = client.agents.create_agent(
-        name=AGENT_NAME,
-        description="Drives the desktop on Zach's own machine.",
-        environments=[
-            {
-                "id": "zach-laptop",
-                "kind": "desktop",
-                "host": "user_device",
-            }
-        ],
-    )
-    print(f"Created agent: {agent.name}")
-    return agent
-
+from holo_agent import HoloAgent  # noqa: E402
 
 if __name__ == "__main__":
-    load_dotenv(HERE / ".env")
-    if not os.environ.get("HAI_API_KEY"):
-        raise SystemExit("HAI_API_KEY not set — copy .env.example to .env and fill it in")
-
-    client = Client()
-    get_or_create_local_agent(client)
+    agent = HoloAgent()
+    local_agent = agent.ensure_local_agent()
+    print(f"Local agent ready: {local_agent.name}")
     print(
         "\nNext: in another terminal run `hai local desktop`, grant Accessibility + "
         "Screen Recording permissions if prompted, then use the printed session_id with "

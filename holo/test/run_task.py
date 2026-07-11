@@ -1,32 +1,26 @@
 #!/usr/bin/env python3
 """
-CLI runner for smoke-testing Holo against the three target workflows.
+CLI runner for smoke-testing HoloAgent against the three target workflows.
 
 Usage:
     python run_task.py <task_name> [--param key=value ...]
     python run_task.py <task_name> --local --session-id <id>  # drive your own logged-in browser
-
-Uses the `hai-agents` SDK (surfer-h-cli is deprecated as of the H Company docs).
-https://hub.hcompany.ai/computer-use-agents/introduction
-
-The default cloud mode starts from a fresh, logged-out browser, which can't
-reach Gmail/LinkedIn behind auth. Use --local (see local_agent.py) to drive
-your own machine with your existing logins instead.
 """
 
 import argparse
 import json
-import os
+import sys
 import time
 from pathlib import Path
 
-from dotenv import load_dotenv
-from hai_agents import Client
+TEST_DIR = Path(__file__).parent
+HOLO_DIR = TEST_DIR.parent
+sys.path.insert(0, str(HOLO_DIR))
 
-from tasks import TASKS
+from holo_agent import HoloAgent  # noqa: E402
+from tasks import TASKS  # noqa: E402
 
-HERE = Path(__file__).parent
-LOG_PATH = HERE / "results" / "log.jsonl"
+LOG_PATH = TEST_DIR / "results" / "log.jsonl"
 
 
 def resolve_instruction(task_name: str, overrides: dict[str, str]) -> str:
@@ -35,13 +29,15 @@ def resolve_instruction(task_name: str, overrides: dict[str, str]) -> str:
     return task["instruction"].format(**params)
 
 
-def log_run(task_name: str, instruction: str, answer: str) -> None:
+def log_run(task_name: str, instruction: str, result) -> None:
     LOG_PATH.parent.mkdir(exist_ok=True)
     entry = {
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "task": task_name,
         "instruction": instruction,
-        "answer": answer,
+        "session_id": result.session_id,
+        "answer": result.answer,
+        "replay_url": result.replay_url,
         "outcome": "unreviewed",  # hand-edit to pass / fail / self_healed after reviewing the run
     }
     with LOG_PATH.open("a") as f:
@@ -49,8 +45,6 @@ def log_run(task_name: str, instruction: str, answer: str) -> None:
 
 
 def main() -> None:
-    load_dotenv(HERE / ".env")
-
     parser = argparse.ArgumentParser()
     parser.add_argument("task", choices=TASKS.keys())
     parser.add_argument(
@@ -70,38 +64,30 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    if not os.environ.get("HAI_API_KEY"):
-        raise SystemExit("HAI_API_KEY not set — copy .env.example to .env and fill it in")
-
     if args.local and not args.session_id:
         raise SystemExit("--local requires --session-id (run `hai local desktop` first)")
 
     overrides = dict(p.split("=", 1) for p in args.param)
     instruction = resolve_instruction(args.task, overrides)
 
-    client = Client()
+    agent = HoloAgent()
 
     if args.local:
-        from local_agent import get_or_create_local_agent
-
-        agent = get_or_create_local_agent(client)
         print(f"Running [local-desktop, session {args.session_id}]: {instruction}")
-        # NOTE: docs only confirm the CLI form of this override
-        # (`hai run ... -o 'agent.environments[kind=desktop].session_id=<id>'`).
-        # This `overrides=` kwarg is the inferred Python equivalent — verify
-        # against `help(client.run_session)` if it errors.
-        result = client.run_session(
-            agent=agent,
-            messages=instruction,
-            overrides={"agent.environments[kind=desktop].session_id": args.session_id},
-        )
+        result = agent.run_local(instruction, session_id=args.session_id)
     else:
-        agent = os.environ.get("HOLO_AGENT", "h/web-surfer-flash")
-        print(f"Running [{agent}]: {instruction}")
-        result = client.run_session(agent=agent, messages=instruction)
+        mode = (
+            f"browser_profile={agent.browser_profile_id}"
+            if agent.browser_profile_id
+            else "no browser profile — will be logged out"
+        )
+        print(f"Running [{agent.agent}, {mode}]: {instruction}")
+        result = agent.run(instruction)
 
     print(f"\nAnswer: {result.answer}")
-    log_run(args.task, instruction, result.answer)
+    print(f"Replay: {result.replay_url}")
+
+    log_run(args.task, instruction, result)
     print(f"Logged to {LOG_PATH} — hand-edit the 'outcome' field after reviewing the run")
 
 
