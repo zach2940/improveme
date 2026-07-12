@@ -97,37 +97,6 @@ Then either wait for a real heartbeat cycle (per `every`), or check
 trigger one manually (not confirmed here — check current CLI help, this changes
 between versions).
 
-## Why doesn't `improveme` just wrap NemoClaw internally, instead of this being a separate setup?
-
-Two real constraints, not just a design preference:
-
-1. **Different runtime, different lifecycle.** NemoClaw runs as an always-on
-   background daemon (a gateway + WebSocket server + channel connections) —
-   not a library you import. `improveme` is a Python CLI meant to be invoked
-   on demand (`improveme run <id>`) or fired once by cron. Embedding NemoClaw
-   inside `improveme` would mean a Python package spawning and supervising a
-   separate Node.js daemon's full lifecycle (install, start, crash recovery,
-   log management) — a second, harder failure surface, for something that
-   already works as its own standalone, already-configured service.
-2. **The dependency direction is already correct the other way around.**
-   NemoClaw is the outer scheduler/dispatcher; `improveme` is the leaf tool it
-   calls into via the `improveme-workflows` skill. Having `improveme` "wrap"
-   NemoClaw would invert that — the tool being called would be trying to
-   manage the thing calling it.
-
-A thinner, real improvement *would* be worth doing later: an `improveme
-heartbeat install` convenience command that runs steps 2-9 above for you,
-rather than requiring the manual walkthrough — automation over the existing
-separate install, not embedding it.
-
-## This vs. NVIDIA's official NemoClaw
-
-NVIDIA's official NemoClaw distribution (OpenShell sandboxing + Nemotron local
-models) is a **separate, from-scratch install** that creates an isolated
-sandbox — none of the config above carries over into it automatically
-(confirmed, no documented import/mount path). This project's NemoClaw setup
-does not include OpenShell or Nemotron. If pursuing NVIDIA's official
-distribution later:
 
 ```bash
 curl -fsSL https://www.nvidia.com/nemoclaw.sh | bash
