@@ -3,6 +3,5 @@ __pycache__/
 .venv/
 *.pyc
 *.egg-info/
-recorder/.env
 recorder/node_modules/
 workflows/candidates.json

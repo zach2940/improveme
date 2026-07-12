@@ -129,10 +129,9 @@ reliability log for the demo/risk writeup.
 needs nothing and is the safe default for exercising the pipeline end-to-end.
 
 Note: `test/tasks.py` duplicates the same 3 workflows as `workflows/skills.json` at
-the repo root, which is what `improveme run` reads from once its orchestrator-side
-instruction-building is wired up. This harness exists for faster iteration on Holo
-prompts/auth without touching the CLI's click/textual stack — keep the two in sync
-if a workflow's steps change.
+the repo root, which is what `improveme run` reads from. This harness exists for
+faster iteration on Holo prompts/auth without touching the CLI's click/textual
+stack — keep the two in sync if a workflow's steps change.
 
 ### Self-heal test
 
