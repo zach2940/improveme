@@ -13,11 +13,12 @@ from improveme.workflows import add_workflow
     type=click.Path(exists=True, path_type=Path),
 )
 def infer_cmd(candidates_path: Path | None):
-    """Review candidate daily workflows from the recorder and approve the ones to keep.
+    """Review candidate workflows from the recorder and save the ones worth keeping.
 
     Reads workflows/candidates.json by default (or a path you pass in), shows each
-    candidate with its steps and why it's worth running daily, and lets you approve
-    or skip it one at a time. Approved ones are saved to workflows/skills.json.
+    candidate with its steps and why it might be worth running daily, and lets you
+    save or skip it one at a time. Saving just adds it to workflows/skills.json as
+    a runnable skill - it doesn't schedule anything. Use `improveme schedule` for that.
     """
     try:
         candidates = claude_client.infer_workflow(candidates_path)
@@ -34,7 +35,7 @@ def infer_cmd(candidates_path: Path | None):
         for j, step in enumerate(c["steps"], 1):
             click.echo(f"    {j}. {step}")
 
-        if click.confirm("\nApprove this as a daily workflow?", default=True):
+        if click.confirm("\nSave this as a skill?", default=True):
             workflow = add_workflow(
                 name=c["name"], description=c["description"], steps=c["steps"]
             )
@@ -43,6 +44,7 @@ def infer_cmd(candidates_path: Path | None):
         else:
             click.echo("Skipped.\n")
 
-    click.echo(f"Done. {added}/{len(candidates)} workflow(s) approved and saved.")
+    click.echo(f"Done. {added}/{len(candidates)} skill(s) saved.")
     if added:
-        click.echo("Use `improveme schedule <workflow-id> --at \"08:00\"` to automate one.")
+        click.echo("Use `improveme run <workflow-id>` to try one now, or")
+        click.echo("`improveme schedule <workflow-id> --at \"08:00\"` to automate it daily.")
