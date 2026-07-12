@@ -4,7 +4,7 @@ CLI runner for smoke-testing HoloAgent against the three target workflows.
 
 Usage (from repo root):
     python -m improveme.clients.holo.test.run_task <task_name> [--param key=value ...]
-    python -m improveme.clients.holo.test.run_task <task_name> --local --session-id <id>
+    python -m improveme.clients.holo.test.run_task <task_name> --local
 """
 
 import argparse
@@ -51,16 +51,9 @@ def main() -> None:
     parser.add_argument(
         "--local",
         action="store_true",
-        help="drive the local-desktop agent (your own logged-in browser) instead of the cloud sandbox",
-    )
-    parser.add_argument(
-        "--session-id",
-        help="session_id printed by `hai local desktop`, required with --local",
+        help="drive your own logged-in machine instead of the cloud sandbox",
     )
     args = parser.parse_args()
-
-    if args.local and not args.session_id:
-        raise SystemExit("--local requires --session-id (run `hai local desktop` first)")
 
     overrides = dict(p.split("=", 1) for p in args.param)
     instruction = resolve_instruction(args.task, overrides)
@@ -68,8 +61,8 @@ def main() -> None:
     agent = HoloAgent()
 
     if args.local:
-        print(f"Running [local-desktop, session {args.session_id}]: {instruction}")
-        result = agent.run_local(instruction, session_id=args.session_id)
+        print(f"Running [local-desktop]: {instruction}")
+        result = agent.run_local(instruction)
     else:
         mode = (
             f"browser_profile={agent.browser_profile_id}"

@@ -26,6 +26,8 @@ once you're done with it.
 
 import argparse
 import os
+import re
+import subprocess
 import tempfile
 import zipfile
 from pathlib import Path
@@ -33,6 +35,22 @@ from pathlib import Path
 import requests
 from dotenv import load_dotenv
 from hai_agents import Client
+
+CHROME_BINARY = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+
+def detect_chrome_version() -> str:
+    """Real installed Chrome version — a mismatched declared version can make
+    the cloud sandbox treat an uploaded profile as incompatible and silently
+    fall back to a fresh, logged-out session instead of erroring."""
+    try:
+        out = subprocess.run([CHROME_BINARY, "--version"], capture_output=True, text=True, check=True)
+        match = re.search(r"(\d+)\.", out.stdout)
+        if match:
+            return match.group(1)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        pass
+    return "131"  # fallback if detection fails
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 ENV_PATH = REPO_ROOT / ".env"
@@ -59,11 +77,13 @@ def upload(zip_path: Path, name: str) -> str:
         )
         resp.raise_for_status()
 
+    version = detect_chrome_version()
+    print(f"Declaring browser_version={version} (auto-detected from local Chrome)")
     profile = client.browser_profiles.complete_browser_profile_upload(
         profile_id=upload_info.profile_id,
         name=name,
         browser_name="chromium",
-        browser_version="131",
+        browser_version=version,
     )
     return profile.id
 

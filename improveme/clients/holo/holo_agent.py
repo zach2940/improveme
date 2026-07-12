@@ -69,18 +69,18 @@ class HoloAgent:
         result = self.client.run_session(agent=self.agent, messages=workflow, **run_kwargs)
         return self._to_result(result)
 
-    def run_local(self, workflow: str, session_id: str) -> HoloResult:
+    def run_local(self, workflow: str) -> HoloResult:
         """Run a workflow against the operator's own machine.
 
-        Requires `hai local desktop` running in another terminal (prints the
-        session_id) with Accessibility + Screen Recording permissions granted.
+        Auto-connects directly from this Python process — no separate
+        `hai local desktop` server or session_id needed, since the agent
+        object is passed inline to run_session() rather than referenced by
+        name. macOS prompts for Accessibility + Screen Recording permissions
+        on first run for whatever process is running this script; grant both
+        and re-run.
         """
         agent = self.ensure_local_agent()
-        result = self.client.run_session(
-            agent=agent,
-            messages=workflow,
-            overrides={"agent.environments[kind=desktop].session_id": session_id},
-        )
+        result = self.client.run_session(agent=agent, messages=workflow)
         return self._to_result(result)
 
     def ensure_local_agent(self):
