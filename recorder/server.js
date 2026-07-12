@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import express from 'express';
-import OpenAI from 'openai';
+import Anthropic from '@anthropic-ai/sdk';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -16,7 +16,41 @@ const app = express();
 app.use(express.json({ limit: '200mb' }));
 app.use(express.static('public'));
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+
+// Forces the model to return the workflows in this exact shape via tool-use,
+// instead of prompting for "strict JSON" text and hoping it parses - more
+// reliable than Anthropic's plain-text JSON mode equivalent.
+const WORKFLOWS_TOOL = {
+  name: 'submit_workflows',
+  description: 'Submit the segmented candidate daily workflows extracted from the screen recording.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      workflows: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            general_intent: { type: 'string' },
+            summary: { type: 'string' },
+            why_daily: { type: 'string' },
+            steps: { type: 'array', items: { type: 'string' } },
+          },
+          required: ['name', 'general_intent', 'summary', 'why_daily', 'steps'],
+        },
+      },
+    },
+    required: ['workflows'],
+  },
+};
+
+function dataUrlToImageBlock(dataUrl) {
+  const match = /^data:(image\/\w+);base64,(.+)$/.exec(dataUrl);
+  if (!match) throw new Error('Frame is not a base64 data URL');
+  return { type: 'image', source: { type: 'base64', media_type: match[1], data: match[2] } };
+}
 
 const SYSTEM_PROMPT = `You are watching a timelapse of someone's screen, sampled every 10 seconds, in order.
 Segment the session into distinct candidate workflows.
@@ -67,23 +101,14 @@ For each kept workflow, output:
   - the general intent you extracted, in one phrase.
   - a one-sentence reason it's worth running daily and unattended.
 
-Return strict JSON only, matching this shape:
-{
-  "workflows": [
-    {
-      "name": "short label",
-      "general_intent": "the abstracted pattern, not the specific instance",
-      "summary": "one sentence on what the user was doing and why",
-      "why_daily": "why this is worth running every day, unattended",
-      "steps": [
-        "Go to Google Flights and check the price for SF to NY, Aug 4-7",
-        "Note the cheapest price shown",
-        "Repeat the same check on Expedia and Kayak",
-        "Report the cheapest option found across all three, and whether it's dropped since yesterday"
-      ]
-    }
-  ]
-}`;
+For each kept workflow, call submit_workflows with one entry per workflow, matching its schema:
+name (short label), general_intent (the abstracted pattern, not the specific instance),
+summary (one sentence on what the user was doing and why), why_daily (why this is worth
+running every day, unattended), and steps (the flat list of natural-language instructions
+described above). Example step list for a flight-price-tracking workflow: ["Go to Google
+Flights and check the price for SF to NY, Aug 4-7", "Note the cheapest price shown", "Repeat
+the same check on Expedia and Kayak", "Report the cheapest option found across all three, and
+whether it's dropped since yesterday"].`;
 
 app.post('/api/generate-workflows', async (req, res) => {
   try {
@@ -92,22 +117,21 @@ app.post('/api/generate-workflows', async (req, res) => {
 
     const content = [
       { type: 'text', text: `${frames.length} frames, one every ~10s. Frame index and timestamp are in the image order given.` },
-      ...frames.map((f) => ({
-        type: 'image_url',
-        image_url: { url: f.dataUrl, detail: 'low' },
-      })),
+      ...frames.map((f) => dataUrlToImageBlock(f.dataUrl)),
     ];
 
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-4o',
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content },
-      ],
+    const message = await anthropic.messages.create({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 4096,
+      system: SYSTEM_PROMPT,
+      tools: [WORKFLOWS_TOOL],
+      tool_choice: { type: 'tool', name: 'submit_workflows' },
+      messages: [{ role: 'user', content }],
     });
 
-    const result = JSON.parse(completion.choices[0].message.content);
+    const toolUse = message.content.find((block) => block.type === 'tool_use');
+    if (!toolUse) throw new Error('Model did not return a submit_workflows tool call');
+    const result = toolUse.input;
 
     fs.mkdirSync(path.dirname(CANDIDATES_PATH), { recursive: true });
     fs.writeFileSync(CANDIDATES_PATH, JSON.stringify(result, null, 2) + '\n');
