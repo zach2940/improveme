@@ -1,0 +1,107 @@
+# NemoClaw heartbeat scheduling
+
+Replaces `improveme schedule`'s blind fixed-time cron with a heartbeat-driven
+agent that polls periodically and decides *for itself* whether a saved workflow
+is worth running right now, and pushes native WhatsApp notifications when it
+finds something worth telling you — instead of custom Meta API code.
+
+This does **not** touch `improveme`'s actual Holo execution (`HoloAgent`,
+`holo_client.py`) — it only wraps the scheduling/notification layer around the
+existing, unmodified `improveme run <id> --yes` command.
+
+NemoClaw's heartbeat, skills, and multi-channel messaging run on the
+[OpenClaw](https://github.com/openclaw/openclaw) CLI/runtime under the hood —
+the commands below are still invoked as `openclaw ...` for that reason (it's
+the actual installed binary), even though this integration and everything in
+this folder is referred to as NemoClaw.
+
+## Confirmed working, tested end-to-end
+
+- NemoClaw installs, runs as a persistent background service (macOS LaunchAgent), and stays up.
+- `skills/improveme-workflows/SKILL.md` installs and is recognized, wrapping the
+  real `improveme run <id> --yes` command.
+- WhatsApp linked via QR code and confirmed **sending real messages**
+  (`openclaw message send --channel whatsapp ...` delivered successfully).
+- Heartbeat configured: fires every 1h, with a custom prompt that checks
+  specific saved workflows and decides whether to run them.
+
+## Quickstart
+
+```bash
+# 1. Get `improveme` onto PATH
+source .venv/bin/activate
+
+# 2. Install NemoClaw
+npm install -g openclaw
+
+# 3. Baseline config + workspace
+openclaw setup
+
+# 4. Install the skill that wraps `improveme run`
+openclaw skills install nemoclaw/skills/improveme-workflows
+openclaw skills check --agent main   # confirm it shows as ready, not "needs setup"
+
+# 5. Configure the heartbeat: how often, and what to check each cycle
+openclaw config set agents.defaults.heartbeat.every "1h"
+openclaw config set agents.defaults.heartbeat.prompt "Check whether any improveme workflow (see the improveme-workflows skill) is worth running right now. Run <your-workflow-id> if it hasn't been checked in the last N hours. If nothing needs attention, reply HEARTBEAT_OK. If a workflow found something notable, call heartbeat_respond with notify: true and a short notificationText summarizing it."
+
+# 6. Link WhatsApp (interactive — scan the QR code with your phone,
+#    WhatsApp app -> Settings -> Linked Devices -> Link a Device)
+openclaw channels login --channel whatsapp
+
+# 7. Get your own WhatsApp identity, then set it as the heartbeat delivery target
+openclaw directory self --channel whatsapp
+openclaw config set agents.defaults.heartbeat.target whatsapp
+openclaw config set agents.defaults.heartbeat.to '"<your-number-in-E.164>"'   # note the nested quotes — must be a JSON string
+
+# 8. First-run auth: local gateway auth + command owner
+openclaw config set gateway.auth.mode none          # loopback-only, single-user setup
+openclaw config set commands.ownerAllowFrom '["whatsapp:<your-number>"]'
+openclaw config set plugins.allow '["whatsapp"]'
+
+# 9. Install + restart the gateway service so everything above takes effect
+openclaw gateway install
+openclaw gateway restart
+```
+
+### If you hit "scope upgrade pending approval" / "device identity required"
+
+This happened during initial setup — first CLI-to-gateway connections need their
+scope approved. Run `openclaw doctor --fix` first (repairs the LaunchAgent and
+surfaces the exact pending request id), then:
+
+```bash
+openclaw devices approve --latest
+```
+
+It may report "Direct scope access failed; using local fallback" — that's fine,
+it still approves. Repeat if a *new* request appears after a scope changes
+(e.g. going from read to write) — each capability bump needs its own approval.
+
+### Send a one-off test message (sanity check before waiting for a real heartbeat)
+
+```bash
+openclaw message send --channel whatsapp --target "<your-number>" --message "test"
+```
+
+## Verifying it's actually working
+
+```bash
+openclaw gateway status     # Runtime: running, Connectivity probe: ok
+openclaw channels status    # WhatsApp: enabled, configured, linked, running, connected
+openclaw config get agents.defaults.heartbeat   # confirms every/prompt/target/to
+```
+
+Then either wait for a real heartbeat cycle (per `every`), or check
+`openclaw system heartbeat --help` / `openclaw system event --help` for how to
+trigger one manually (not confirmed here — check current CLI help, this changes
+between versions).
+
+
+```bash
+curl -fsSL https://www.nvidia.com/nemoclaw.sh | bash
+```
+
+macOS Apple Silicon requires Docker Desktop or Colima running first (Intel Macs
+are unsupported). This would need the skill + heartbeat + WhatsApp setup above
+redone entirely inside that sandbox.

@@ -51,6 +51,22 @@ you've set up an authenticated browser profile (see the Holo README — this pat
 currently broken on macOS due to Keychain-encrypted cookies not surviving the
 transfer).
 
+**Get a WhatsApp update when a run finishes** (via [NemoClaw](nemoclaw/README.md) —
+setup required first):
+
+```
+improveme run <workflow-id> --notify                    # uses WHATSAPP_NOTIFY_TARGET from .env
+improveme run <workflow-id> --notify "+15555550123"      # or pass a number directly
+```
+
+Sends a message either way (success or failure) once the run completes. If you'd
+rather not touch `improveme run` itself, the same thing works as a plain shell
+chain instead:
+
+```
+improveme run <workflow-id> --yes && openclaw message send --channel whatsapp --target "+15555550123" --message "improveme: <workflow-id> finished"
+```
+
 ```
 improveme schedule <workflow-id> --at "08:00"
 improveme unschedule <workflow-id>
@@ -58,6 +74,26 @@ improveme unschedule <workflow-id>
 Installs (or removes) a cron entry that runs `improveme run <workflow-id> --yes`
 daily at that time — the "automates them without requiring user feedback" part.
 Purely local crontab edits; nothing touches Holo until the schedule actually fires.
+Always runs, blindly, at the fixed time.
+
+**Smarter alternative: [NemoClaw](nemoclaw/README.md) heartbeat scheduling.**
+Instead of a fixed cron time, an agent polls periodically and *decides for itself*
+whether a workflow is worth running (e.g. skip a price check if nothing's likely
+changed), and can push the result straight to WhatsApp when it finds something
+worth telling you — no `--notify` flag needed, since the agent handles both the
+trigger and the notification. Full setup in `nemoclaw/README.md`; short version
+once NemoClaw is installed and WhatsApp is linked:
+
+```
+openclaw skills install nemoclaw/skills/improveme-workflows
+openclaw config set agents.defaults.heartbeat.every "1h"
+openclaw config set agents.defaults.heartbeat.prompt "Check whether any improveme workflow is worth running right now via the improveme-workflows skill..."
+openclaw gateway install && openclaw gateway restart
+```
+
+This runs alongside `improveme schedule`, not instead of it — both are valid,
+independent ways to automate a workflow; `improveme schedule` stays the simpler
+option if you just want a fixed daily time.
 
 ```
 improveme add      # hand-write a skill in $EDITOR instead of recording one
@@ -80,5 +116,10 @@ Two pieces, joined by `workflows/skills.json`:
   for a real demo).
 
 `improveme/clients/holo/holo_client.py` is the bridge: it takes an approved
-`Workflow` and runs its steps through `HoloAgent`, one Holo session per step,
-stopping at the first one that doesn't complete.
+`Workflow` and runs all its steps as one multi-turn Holo session (the first
+step starts the session, each following step is sent as a follow-up message on
+the same session) — one trajectory per workflow run, not one per step.
+
+- **`nemoclaw/`** (optional) — heartbeat-driven scheduling and WhatsApp
+  notifications, wrapping `improveme run` from the outside without touching
+  Holo execution at all. See `nemoclaw/README.md`.
