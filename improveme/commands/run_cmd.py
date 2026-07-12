@@ -7,7 +7,14 @@ from improveme.workflows import get_workflow
 @click.command("run")
 @click.argument("workflow_id")
 @click.option("--yes", "-y", is_flag=True, help="Skip the confirmation prompt.")
-def run_cmd(workflow_id: str, yes: bool):
+@click.option(
+    "--remote",
+    is_flag=True,
+    help="Use the cloud sandbox instead of your local machine. Needs an "
+    "authenticated browser profile for anything behind a login (currently "
+    "broken on macOS) - local desktop mode (the default) is the reliable path.",
+)
+def run_cmd(workflow_id: str, yes: bool, remote: bool):
     """Run a workflow now via Holo."""
     try:
         workflow = get_workflow(workflow_id)
@@ -23,7 +30,7 @@ def run_cmd(workflow_id: str, yes: bool):
         return
 
     try:
-        result = holo_client.run(workflow)
+        result = holo_client.run(workflow, remote=remote)
     except (NotImplementedError, ValueError, RuntimeError) as e:
         raise click.ClickException(str(e))
 

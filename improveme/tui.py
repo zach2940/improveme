@@ -40,7 +40,7 @@ HELP_TEXT = """\
 [b]Commands[/b]
   list                 list all skills
   show <id>            show one skill's full detail
-  run <id>             run a skill now (via Holo)
+  run <id> [--remote]  run a skill now (via Holo, local desktop by default)
   add                  add a new skill ($EDITOR)
   edit <id>            edit a skill ($EDITOR)
   delete <id> --yes    delete a skill
@@ -170,16 +170,21 @@ class ImproveMeApp(App):
     def cmd_run(self, args: list[str]) -> None:
         log = self.query_one(RichLog)
         if not args:
-            log.write("[red]Usage: run <id>[/red]")
+            log.write("[red]Usage: run <id> [--remote][/red]")
+            return
+        remote = "--remote" in args
+        ids = [a for a in args if a != "--remote"]
+        if not ids:
+            log.write("[red]Usage: run <id> [--remote][/red]")
             return
         try:
-            wf = get_workflow(args[0])
+            wf = get_workflow(ids[0])
         except FileNotFoundError as e:
             log.write(f"[red]{e}[/red]")
             return
         self.print_workflow(wf)
         try:
-            result = holo_client.run(wf)
+            result = holo_client.run(wf, remote=remote)
         except (NotImplementedError, ValueError, RuntimeError) as e:
             log.write(f"[red]{e}[/red]")
             return

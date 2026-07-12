@@ -5,6 +5,7 @@ from improveme.commands.delete_cmd import delete_cmd
 from improveme.commands.edit_cmd import edit_cmd
 from improveme.commands.infer_cmd import infer_cmd
 from improveme.commands.list_cmd import list_cmd
+from improveme.commands.record_cmd import record_cmd
 from improveme.commands.run_cmd import run_cmd
 from improveme.commands.schedule_cmd import schedule_cmd
 from improveme.commands.show_cmd import show_cmd
@@ -27,6 +28,7 @@ def tui_cmd():
     run()
 
 
+main.add_command(record_cmd)
 main.add_command(list_cmd)
 main.add_command(show_cmd)
 main.add_command(run_cmd)
