@@ -1,28 +1,84 @@
-# workflow-recorder
+# improveme
 
-Records screen activity, identifies common daily workflows, and automates them without requiring user feedback — built on H Company's [browser-use](https://github.com/browser-use/browser-use).
+Records a session of you using your computer, infers the daily workflows worth
+automating from it, and replays them unattended via H Company's
+[Holo3.1](https://hcompany.ai/holo3.1) computer-use agent — a live natural-language
+instruction each run, not a recorded coordinate macro, so it keeps working when a
+site's layout changes.
 
-## improveme CLI
+## Setup
 
 ```
 pip install -e .
-cd recorder && npm install && cd ..   # one-time
-improveme record                       # record a session in the browser, then review + approve candidates
-improveme list                         # show approved workflows
-improveme run <workflow-id>            # run one now via Holo (local desktop by default; --remote for the cloud sandbox)
-improveme schedule <workflow-id> --at "08:00"   # cron-schedule a daily run
-improveme unschedule <workflow-id>     # remove its cron schedule
+cd recorder && npm install && cd ..   # one-time, for the recorder's browser UI
+cp .env.example .env                  # fill in ANTHROPIC_API_KEY and HAI_API_KEY
 ```
 
-`improveme record` wraps the recorder (`recorder/`, a local Express server + browser tab — screen
-capture is browser-only) and chains straight into `improveme infer` when you're done, so
-record → review → approve is one command instead of three manual steps across two tools. Run
-`improveme infer` on its own if you already have a `workflows/candidates.json` and just want to
-review it.
+- `ANTHROPIC_API_KEY` — the recorder uses Claude to segment your session into candidate workflows.
+- `HAI_API_KEY` — get one at [Portal-H](https://portal.hcompany.ai/); this runs the actual Holo replay. See `improveme/clients/holo/README.md` for auth setup details (local desktop vs. cloud sandbox).
 
-Workflow JSON lives in `workflows/skills.json`. Holo execution (`improveme/clients/holo/holo_client.py`,
-backed by `HoloAgent` in `improveme/clients/holo/holo_agent.py`) is wired up and working — see
-`improveme/clients/holo/README.md` for auth setup. `improveme run` defaults to local desktop mode
-(drives your own logged-in machine; confirmed reliable) since the cloud sandbox's auth path
-(browser-profile upload) is currently broken on macOS. Public-web tasks needing no login work in
-either mode out of the box.
+## The full flow
+
+```
+improveme record
+```
+Starts a local recorder server and opens a browser tab. Use your computer normally —
+it screenshots your screen every ~10s. When you're done, stop-and-generate in the
+browser: Claude segments the session into candidate daily workflows and writes them
+to `workflows/candidates.json`. The command then drops you straight into review:
+
+```
+improveme infer
+```
+(Runs automatically at the end of `record`, or on its own if you already have a
+`candidates.json`.) Walks through each candidate — name, description, steps — and
+asks yes/no to approve it. Approved ones are saved into `workflows/skills.json`,
+the CLI's source of truth for everything below.
+
+```
+improveme list                    # see what's approved
+improveme show <workflow-id>      # see one workflow's full step list
+```
+
+```
+improveme run <workflow-id>
+```
+Runs it right now via Holo, with a yes/no confirmation first. Defaults to **local
+desktop mode** — Holo drives your actual machine, using whatever you're already
+logged into (no account isolation, no cookie transfer, confirmed reliable). Pass
+`--remote` to use H Company's cloud sandbox instead, which starts logged out unless
+you've set up an authenticated browser profile (see the Holo README — this path is
+currently broken on macOS due to Keychain-encrypted cookies not surviving the
+transfer).
+
+```
+improveme schedule <workflow-id> --at "08:00"
+improveme unschedule <workflow-id>
+```
+Installs (or removes) a cron entry that runs `improveme run <workflow-id> --yes`
+daily at that time — the "automates them without requiring user feedback" part.
+Purely local crontab edits; nothing touches Holo until the schedule actually fires.
+
+```
+improveme add      # hand-write a skill in $EDITOR instead of recording one
+improveme edit <id>
+improveme delete <id> --yes
+improveme tui       # interactive terminal UI for all of the above, in one session
+```
+
+## Architecture
+
+Two pieces, joined by `workflows/skills.json`:
+
+- **`recorder/`** — a local Express server + browser tab (screen capture is
+  browser-only, hence the tab) that segments your session with Claude and writes
+  candidate workflows.
+- **`improveme/clients/holo/`** — wraps H Company's `hai-agents` SDK behind
+  `HoloAgent`, the thing that actually executes a workflow's steps. See
+  `improveme/clients/holo/README.md` for the full auth story (local desktop vs.
+  cloud sandbox, and known platform quirks worth knowing before you rely on this
+  for a real demo).
+
+`improveme/clients/holo/holo_client.py` is the bridge: it takes an approved
+`Workflow` and runs its steps through `HoloAgent`, one Holo session per step,
+stopping at the first one that doesn't complete.
