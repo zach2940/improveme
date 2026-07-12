@@ -83,6 +83,20 @@ class HoloAgent:
         result = self.client.run_session(agent=agent, messages=workflow)
         return self._to_result(result)
 
+    def start(self, first_message: str, local: bool = True):
+        """Start a multi-turn session and return the raw SessionHandle.
+
+        Use this (with send_message()/wait_for_completion() on the handle,
+        each converted via to_result()) instead of run()/run_local() when a
+        workflow has multiple discrete steps: a multi-turn session reuses the
+        same trajectory across turns instead of creating a new one per call,
+        so an N-step workflow costs one concurrency slot instead of N. Local
+        desktop mode in particular has a small (currently 3) concurrent
+        trajectory limit shared across all local runs, so this matters.
+        """
+        agent = self.ensure_local_agent() if local else self.agent
+        return self.client.start_session(agent=agent, messages=first_message)
+
     def ensure_local_agent(self):
         """Get or create the 'local-desktop' agent used by run_local()."""
         for agent in self.client.agents.list_agents().items:
@@ -95,10 +109,35 @@ class HoloAgent:
         )
 
     def _to_result(self, result) -> HoloResult:
+        """Convert a raw SDK result to a HoloResult and cancel the session -
+        for run()/run_local()'s single-turn case, where the session is done
+        the moment we have a result. Multi-turn callers (see start()) must
+        NOT cancel between turns - use to_result(..., cancel=False) for those
+        and only cancel after the final turn.
+        """
+        return self.to_result(result, cancel=True)
+
+    def to_result(self, result, *, cancel: bool) -> HoloResult:
         try:
             replay_url = self.client.sessions.share_session(id=result.id).share_url
         except Exception:
             replay_url = None
+
+        if cancel:
+            # `idle` (the common "done, no more actions" status a turn ends
+            # on) is a non-terminal, concurrency-slot-holding state per
+            # H Company's rate-limits docs - it does eventually get reaped
+            # server-side, but on an unknown timeout. Explicitly cancelling
+            # here frees the slot immediately. Local desktop mode in
+            # particular has a small (currently 3) concurrent trajectory
+            # limit shared across all local runs, so this matters a lot more
+            # there than it does for the cloud sandbox. Safe to call even on
+            # an already-terminal session (no-op, no error).
+            try:
+                self.client.sessions.cancel_session(id=result.id)
+            except Exception:
+                pass
+
         return HoloResult(
             session_id=result.id,
             answer=result.answer,
