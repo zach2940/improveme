@@ -21,7 +21,7 @@
       "Check the date-range price bar at the top of results to see if any adjacent date windows (e.g. Jul 19–21, Jul 17–19) are cheaper than Jul 18–20.",
       "Go to Google Flights and run the same SFO→LAS, Jul 18–20 round-trip search for comparison.",
       "Go to Kayak.com and run the same SFO→LAS, Jul 18–20 round-trip search for comparison.",
-      "Report the lowest price found across all three sites, which airline and itinerary it corresponds to, and whether it is lower or higher than the $264 Frontier baseline seen on July 12, 2026. Flag if any price is below $250 as a strong buy signal."
+      "Report ONLY a short 1-2 sentence summary: the single lowest price found across all three sites, which site/airline it's on, and whether it's below $250 (strong buy signal) or above/below the $264 baseline from July 12, 2026. Do not list per-site prices, per-date-window prices, or any other breakdown — one or two sentences total, no table, no bullet list."
     ]
   }
 ]
