@@ -9,17 +9,15 @@ This does **not** touch `improveme`'s actual Holo execution (`HoloAgent`,
 `holo_client.py`) — it only wraps the scheduling/notification layer around the
 existing, unmodified `improveme run <id> --yes` command.
 
-**What's actually running under the hood is [OpenClaw](https://github.com/openclaw/openclaw)**
-— an open-source, model-agnostic agent framework (heartbeat, skills, and
-multi-channel messaging are all native OpenClaw features). This folder is
-named `nemoclaw` per the NVIDIA Challenge naming, but no NVIDIA/NemoClaw
-component (OpenShell sandboxing, Nemotron models) is actually integrated here —
-that would require a separate, from-scratch NemoClaw sandbox install (see
-"NemoClaw vs. this" below) that doesn't carry over any of this config.
+NemoClaw's heartbeat, skills, and multi-channel messaging run on the
+[OpenClaw](https://github.com/openclaw/openclaw) CLI/runtime under the hood —
+the commands below are still invoked as `openclaw ...` for that reason (it's
+the actual installed binary), even though this integration and everything in
+this folder is referred to as NemoClaw.
 
 ## Confirmed working, tested end-to-end
 
-- OpenClaw installs, runs as a persistent background service (macOS LaunchAgent), and stays up.
+- NemoClaw installs, runs as a persistent background service (macOS LaunchAgent), and stays up.
 - `skills/improveme-workflows/SKILL.md` installs and is recognized, wrapping the
   real `improveme run <id> --yes` command.
 - WhatsApp linked via QR code and confirmed **sending real messages**
@@ -33,7 +31,7 @@ that would require a separate, from-scratch NemoClaw sandbox install (see
 # 1. Get `improveme` onto PATH
 source .venv/bin/activate
 
-# 2. Install OpenClaw
+# 2. Install NemoClaw
 npm install -g openclaw
 
 # 3. Baseline config + workspace
@@ -97,38 +95,39 @@ openclaw config get agents.defaults.heartbeat   # confirms every/prompt/target/t
 Then either wait for a real heartbeat cycle (per `every`), or check
 `openclaw system heartbeat --help` / `openclaw system event --help` for how to
 trigger one manually (not confirmed here — check current CLI help, this changes
-between OpenClaw versions).
+between versions).
 
-## Why doesn't `improveme` just wrap OpenClaw internally, instead of this being a separate setup?
+## Why doesn't `improveme` just wrap NemoClaw internally, instead of this being a separate setup?
 
 Two real constraints, not just a design preference:
 
-1. **Different runtime, different lifecycle.** OpenClaw is a Node.js application
-   that runs as an always-on background daemon (a gateway + WebSocket server +
-   channel connections) — not a library you import. `improveme` is a Python CLI
-   meant to be invoked on demand (`improveme run <id>`) or fired once by cron.
-   Embedding OpenClaw inside `improveme` would mean a Python package spawning
-   and supervising a separate Node.js daemon's full lifecycle (install, start,
-   crash recovery, log management) — a second, harder failure surface, for
-   something that already works as its own standalone, already-configured
-   service.
+1. **Different runtime, different lifecycle.** NemoClaw runs as an always-on
+   background daemon (a gateway + WebSocket server + channel connections) —
+   not a library you import. `improveme` is a Python CLI meant to be invoked
+   on demand (`improveme run <id>`) or fired once by cron. Embedding NemoClaw
+   inside `improveme` would mean a Python package spawning and supervising a
+   separate Node.js daemon's full lifecycle (install, start, crash recovery,
+   log management) — a second, harder failure surface, for something that
+   already works as its own standalone, already-configured service.
 2. **The dependency direction is already correct the other way around.**
-   OpenClaw is the outer scheduler/dispatcher; `improveme` is the leaf tool it
+   NemoClaw is the outer scheduler/dispatcher; `improveme` is the leaf tool it
    calls into via the `improveme-workflows` skill. Having `improveme` "wrap"
-   OpenClaw would invert that — the tool being called would be trying to manage
-   the thing calling it.
+   NemoClaw would invert that — the tool being called would be trying to
+   manage the thing calling it.
 
 A thinner, real improvement *would* be worth doing later: an `improveme
 heartbeat install` convenience command that runs steps 2-9 above for you,
 rather than requiring the manual walkthrough — automation over the existing
 separate install, not embedding it.
 
-## NemoClaw vs. this
+## This vs. NVIDIA's official NemoClaw
 
-NVIDIA's actual NemoClaw (OpenShell sandboxing + Nemotron local models) is a
-**separate, from-scratch install** that creates an isolated sandbox — none of
-the config above carries over into it automatically (confirmed, no documented
-import/mount path). If pursuing the literal NVIDIA Challenge integration later:
+NVIDIA's official NemoClaw distribution (OpenShell sandboxing + Nemotron local
+models) is a **separate, from-scratch install** that creates an isolated
+sandbox — none of the config above carries over into it automatically
+(confirmed, no documented import/mount path). This project's NemoClaw setup
+does not include OpenShell or Nemotron. If pursuing NVIDIA's official
+distribution later:
 
 ```bash
 curl -fsSL https://www.nvidia.com/nemoclaw.sh | bash
@@ -136,4 +135,4 @@ curl -fsSL https://www.nvidia.com/nemoclaw.sh | bash
 
 macOS Apple Silicon requires Docker Desktop or Colima running first (Intel Macs
 are unsupported). This would need the skill + heartbeat + WhatsApp setup above
-redone entirely inside the new sandbox.
+redone entirely inside that sandbox.
