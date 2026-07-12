@@ -17,7 +17,13 @@ Scope is deliberately narrow: **one day, one session, LLM-based segmentation.** 
 
 ## 2. Target workflows (demo set, fixed before build)
 
-1. Copy travel bookings/visa details from Gmail into the master travel sheet.
+1. ~~Copy travel bookings/visa details from Gmail into the master travel sheet.~~
+   **Replaced with: flight price checker** (Google Flights, no auth needed). Gmail
+   auth turned out to require either a macOS browser-profile upload (confirmed
+   broken — Keychain-encrypted cookies don't survive the transfer to the cloud
+   sandbox) or local desktop mode driving a real logged-in account with no
+   isolation. Flight price checking hits the same "read rendered page state,
+   no clean API" thesis without either tradeoff, so it's the safer demo choice.
 2. Work summarizer (digest of the day/inbox).
 3. DM leads on LinkedIn.
 

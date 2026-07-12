@@ -11,14 +11,14 @@
     ]
   },
   {
-    "id": "travel-sheet",
-    "name": "Copy travel bookings into master sheet",
-    "description": "Copy travel bookings/visa info from Gmail into the master travel sheet.",
+    "id": "flight-price-checker",
+    "name": "Flight price checker",
+    "description": "Check current round-trip flight prices for a saved route on Google Flights.",
     "steps": [
-      "Open Gmail and find unread emails from airlines, hotels, or visa services",
-      "Extract booking reference, dates, and confirmation details from each email",
-      "Open the master travel sheet",
-      "Append a new row per booking with the extracted details"
+      "Open Google Flights",
+      "Search for round-trip flights from San Francisco (SFO) to Las Vegas (LAS), departing next Friday and returning the following Sunday",
+      "Identify the cheapest 3 options with airline, price, and duration",
+      "Report the results as a short summary"
     ]
   },
   {
