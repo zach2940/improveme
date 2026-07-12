@@ -11,8 +11,11 @@ when the target UI changes layout.
   string — turning a `Workflow`'s steps + params into that string is the orchestrator's
   job (`improveme run` / the TUI's `cmd_run`), not this layer's. Both call sites are
   currently stubbed pending that wiring.
-- `export_profile.py`, `local_agent.py` — one-time auth setup scripts (browser profile
-  upload / local desktop bridge).
+- `export_profile.py` — browser profile upload script. **Confirmed broken on macOS**
+  (see Part 1, Option B) — left in place in case it's worth revisiting later.
+- `local_agent.py` — no longer needed for normal use (`HoloAgent.run_local()` creates
+  the local-desktop agent automatically); kept for the CLI-served `hai local desktop`
+  flow if you ever need a session shared across processes/machines.
 - `test/` — a standalone smoke-test harness (`run_task.py`, `tasks.py`, `results/`)
   for iterating on Holo API behavior directly against the three target workflows,
   without going through the full `improveme` CLI. Not a formal test suite (no
@@ -50,58 +53,54 @@ By default, sessions run in H Company's cloud sandbox **starting logged out** �
 for public-web tasks like flight search, not for Gmail/LinkedIn. Two ways to give
 `HoloAgent` an authenticated session:
 
-### Option A: browser profile (recommended)
+### Option A: local desktop mode (recommended, confirmed working)
 
-1. Launch a **separate, clean** Chrome profile — don't point this at your real
-   `~/Library/Application Support/Google/Chrome` profile:
-   ```
-   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-     --user-data-dir="$HOME/agent-profile"
-   ```
-2. In that fresh window, log into Gmail, LinkedIn, etc. yourself. Nothing in this repo
-   touches your credentials — this step is manual on purpose.
-3. **Close Chrome completely**, then zip and upload:
-   ```
-   python -m improveme.clients.holo.export_profile
-   ```
-   This zips `~/agent-profile`, uploads it via `client.browser_profiles`, and saves
-   `HOLO_BROWSER_PROFILE_ID` into the repo-root `.env`.
-4. From then on, `HoloAgent()` picks up `HOLO_BROWSER_PROFILE_ID` automatically and
-   runs cloud sessions already logged in.
-
-**Heads up before uploading a real profile**: this uploads live, already-authenticated
-session cookies to H Company's cloud storage — treat it like handing over an active
-login, not just a password. Consider a throwaway/secondary account for anything beyond
-a quick demo, and delete the profile (`client.browser_profiles.delete_browser_profile`)
-once you're done with it.
-
-### Option B: local desktop mode (fallback, drives your own machine)
-
-Needs the `hai` CLI's desktop bridge, which isn't in the base install:
+Drives your actual machine directly — no cookie transfer, so nothing to go stale or
+get rejected. Confirmed working end-to-end (LinkedIn login check succeeded).
 
 ```
-pip install "hai-agents[desktop,cli]"
+pip install "hai-agents[desktop]"
 ```
-
-Then:
 
 ```python
-result = agent.run_local(
-    "Open Gmail and summarize unread messages",
-    session_id="<id printed by `hai local desktop`>",
-)
+result = agent.run_local("Open Gmail and summarize unread messages")
 ```
 
-```
-# one-time setup: python -m improveme.clients.holo.local_agent
-# in another terminal:
-hai local desktop     # prints a session_id, needs Accessibility +
-                       # Screen Recording permissions (System Settings ->
-                       # Privacy & Security) — grant these yourself
-```
+That's it — no separate `hai local desktop` server, no `session_id` to pass. The
+SDK auto-connects to your machine directly from the Python process, since the agent
+is passed inline (see [H Company's local desktop docs](https://hub.hcompany.ai/computer-use-agents/desktop/local-control)).
+On first run, macOS prompts for **Accessibility** and **Screen Recording** permissions
+for whatever process is running the script — grant both in System Settings → Privacy
+& Security, then re-run.
 
-Not yet tested end-to-end — the OS permission grant is an interactive step only you
-can do. Prefer Option A above unless a task needs something outside the browser.
+**Two things to know before using this:**
+
+1. **It drives whatever you're actually logged into** — there's no account isolation.
+   Confirmed by testing: it read a real, personal LinkedIn account, not a throwaway
+   one, because that's what was logged in on the machine. If you need an isolated
+   account, log out / switch accounts in your real browser first.
+2. **Concurrency gotcha**: only one local session runs at a time, and it's tracked
+   per Python process. Running one-off scripts (`python -c "..."` each time) means
+   each invocation is a fresh process that can't auto-cancel a previous one's
+   session server-side if that process already exited — this can leave an orphaned
+   `running` session that 429s all subsequent attempts. `hai sessions cancel <id>`
+   and `HoloAgent().client.sessions.cancel_session(id=...)` both report success
+   without immediately releasing the lock in that case; it can take 20-40 min to
+   clear naturally. Prefer keeping one long-lived process/script for a sequence of
+   local runs rather than many one-off invocations.
+
+### Option B: browser profile upload (confirmed broken on macOS, don't use)
+
+Zips a local Chrome profile and uploads it via `client.browser_profiles` for the
+*cloud* sandbox to use. **Tested and confirmed not to work**: Chrome on macOS
+encrypts saved cookies using a key stored in the macOS Keychain, which never gets
+included in the profile directory — the cloud sandbox (Linux) can't decrypt them, so
+it silently falls back to a logged-out session instead of erroring. Login checks
+after uploading a real, logged-in profile still reported "not logged in."
+
+`export_profile.py` is left in place in case this is worth revisiting (e.g. if
+H Company's API adds a cookie-jar import format that sidesteps OS-level encryption),
+but don't rely on it today. Use Option A instead.
 
 ---
 
@@ -117,8 +116,7 @@ python -m improveme.clients.holo.test.run_task linkedin_dm --param lead_profile_
 `test/run_task.py` is a thin CLI over `HoloAgent`: it resolves a task from
 `test/tasks.py` (the three target-workflow instructions, with `{placeholders}` for
 routine-JSON-style parameters), calls `agent.run()` or `agent.run_local()`, and logs
-the result. Add `--local --session-id <id>` to use local desktop mode instead of the
-cloud sandbox.
+the result. Add `--local` to use local desktop mode instead of the cloud sandbox.
 
 Each run is appended to `test/results/log.jsonl` with the resolved instruction, the
 agent's answer, and a `replay_url` you can open to watch the session. After watching
