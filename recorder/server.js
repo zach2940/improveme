@@ -1,19 +1,22 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import express from 'express';
 import OpenAI from 'openai';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
+// recorder/ sits one level below the repo root, alongside improveme/
+const REPO_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const CANDIDATES_PATH = path.join(REPO_ROOT, 'workflows', 'candidates.json');
+
+// project-wide .env lives at the repo root, same file Holo's pieces read
+dotenv.config({ path: path.join(REPO_ROOT, '.env') });
+
 const app = express();
 app.use(express.json({ limit: '200mb' }));
 app.use(express.static('public'));
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
-// recorder/ sits one level below the repo root, alongside improveme/ and holo/
-const REPO_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const CANDIDATES_PATH = path.join(REPO_ROOT, 'workflows', 'candidates.json');
 
 const SYSTEM_PROMPT = `You are watching a timelapse of someone's screen, sampled every 10 seconds, in order.
 Segment the session into distinct candidate workflows.
