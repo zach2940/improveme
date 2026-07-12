@@ -1,1 +1,27 @@
-[]
+[
+  {
+    "id": "linkedin-new-connection-outreach",
+    "name": "LinkedIn New-Connection Outreach",
+    "description": "The user navigated to their LinkedIn connections list (sorted by recently added), clicked into Akshat Mundra's profile — a connection added July 11 — and sent him a cold outreach message: 'Hi Akshat, Would you be interested in a demo of ImproveMe?' New connections are added regularly; reaching out to each one promptly while the connection is fresh maximizes response rates, making a daily sweep of new connections with a consistent pitch a high-value repeatable routine.",
+    "steps": [
+      "Go to linkedin.com/mynetwork/invite-connect/connections/ and sort the connections list by 'Recently added'.",
+      "Identify any connections added since the previous day's run (i.e. connected on today's date or yesterday's date).",
+      "For each newly identified connection, open their LinkedIn profile and review their headline and About section to confirm they are a relevant prospect for an ImproveMe demo.",
+      "If the prospect appears relevant, open the LinkedIn messaging panel for that connection and compose the following message: 'Hi [First Name], Would you be interested in a demo of ImproveMe?' — substituting their actual first name.",
+      "Review the composed message carefully before sending, then flag it for the user's manual review and approval before sending, since this is an outbound message that cannot be recalled. Report back a list of drafted messages with each prospect's name, title, and the draft text."
+    ]
+  },
+  {
+    "id": "sfo-las-flight-price-tracker",
+    "name": "SFO→LAS Flight Price Tracker",
+    "description": "The user searched Skyscanner for a round-trip flight from San Francisco to Las Vegas, departing July 18 and returning July 20, found the cheapest option at $264 on Frontier, and was actively comparing options — the trip has not been booked yet. Flight prices fluctuate daily, and since the trip (Jul 18–20) hasn't been booked, checking every day ensures the user can act if the price drops or catches a better deal before the window closes.",
+    "steps": [
+      "Go to Skyscanner.com and search for round-trip flights from San Francisco International (SFO) to Las Vegas (LAS), departing July 18, 2026 and returning July 20, 2026, 1 adult, Economy.",
+      "Record the cheapest available price shown across all providers, and note the airline and flight times.",
+      "Check the date-range price bar at the top of results to see if any adjacent date windows (e.g. Jul 19–21, Jul 17–19) are cheaper than Jul 18–20.",
+      "Go to Google Flights and run the same SFO→LAS, Jul 18–20 round-trip search for comparison.",
+      "Go to Kayak.com and run the same SFO→LAS, Jul 18–20 round-trip search for comparison.",
+      "Report the lowest price found across all three sites, which airline and itinerary it corresponds to, and whether it is lower or higher than the $264 Frontier baseline seen on July 12, 2026. Flag if any price is below $250 as a strong buy signal."
+    ]
+  }
+]
